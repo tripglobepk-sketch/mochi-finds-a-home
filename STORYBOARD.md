@@ -9,7 +9,7 @@ Story: On a rainy night a tiny stray orange kitten, Mochi, peeks out of a soggy 
 
 | Scene | File | Account | Status | UUID | Beat (what happens in 15s) |
 |-------|------|---------|--------|------|-----------------------------|
-| 01 | clips/clip_01.mp4 | alikhanpkff | generating | f1078ade-fc58-11f1-bf43-42b32259da7c | Rainy alley, Mochi peeks out of a wet cardboard box |
+| 01 | clips/clip_01.mp4 | alikhanpkff | downloaded | f1078ade-fc58-11f1-bf43-42b32259da7c | Rainy alley, Mochi peeks out of a wet cardboard box |
 | 02 | clips/clip_02.mp4 | alikhanpkff | prompt written | | Mochi pads through puddles, shivering, toward the bakery glow |
 | 03 | clips/clip_03.mp4 | alikhanpkff | prompt written | | Mochi presses a paw on the warm bakery window, bread glowing inside |
 | 04 | clips/clip_04.mp4 | alikhanpkff | prompt written | | Baker Elena sees him through the glass, unlocks the door |

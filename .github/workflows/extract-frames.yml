@@ -1,0 +1,51 @@
+name: Extract preview frames
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'clips/*.mp4'
+
+permissions:
+  contents: write
+
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Extract frames for continuity checks
+        run: |
+          set -e
+          mkdir -p frames
+          for f in clips/*.mp4; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .mp4 | sed 's/clip_//')
+            dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f" | cut -d. -f1)
+            [ -n "$dur" ] || dur=15
+            for t in 6 10 14; do
+              if [ "$t" -lt "$dur" ]; then
+                ffmpeg -y -loglevel error -ss "$t" -i "$f" -frames:v 1 -q:v 2 "frames/sc_${n}_t${t}.jpg"
+              fi
+            done
+            ffmpeg -y -loglevel error -sseof -0.2 -i "$f" -frames:v 1 -q:v 2 "frames/last_${n}.jpg"
+            echo "Extracted frames for clip $n (duration ${dur}s)"
+          done
+          ls -lh frames
+
+      - name: Commit frames
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frames
+          if git diff --cached --quiet; then
+            echo "No new frames"
+          else
+            git commit -m "Extract preview frames from clips"
+            git push
+          fi
