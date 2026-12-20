@@ -1,0 +1,48 @@
+name: Stitch clips
+on:
+  workflow_dispatch:
+
+env:
+  WIDTH: 720
+  HEIGHT: 1280
+
+jobs:
+  stitch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Inspect and list clips in order
+        run: |
+          set -e
+          ls -1 clips/*.mp4 | sort | tee /tmp/files.txt
+          : > /tmp/list.txt
+          while IFS= read -r f; do echo "file '$PWD/$f'" >> /tmp/list.txt; done < /tmp/files.txt
+          echo "Clips: $(wc -l < /tmp/files.txt)"
+          echo "--- Clip probes ---"
+          while IFS= read -r f; do
+            echo "== $f =="
+            ffprobe -v error -show_entries format=duration -of default=nw=1 "$f" || true
+            ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of csv=p=0 "$f" || true
+            ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,channels,sample_rate -of csv=p=0 "$f" || echo "NO_AUDIO_STREAM"
+          done < /tmp/files.txt
+
+      - name: Stitch into final.mp4
+        run: |
+          set -e
+          ffmpeg -y -f concat -safe 0 -i /tmp/list.txt \
+            -vf "scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=decrease,pad=${WIDTH}:${HEIGHT}:(ow-iw)/2:(oh-ih)/2,fps=30" \
+            -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p \
+            -c:a aac -b:a 128k -ar 48000 \
+            final.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 final.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,codec_name -of default=nw=1 final.mp4
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,channels,sample_rate -of default=nw=1 final.mp4 || echo "NO_AUDIO_STREAM_IN_FINAL"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-video
+          path: final.mp4
